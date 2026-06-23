@@ -1,0 +1,10 @@
+# 敏感信息
+*.env *.env.* *apikey* *token* *.key *.pem
+# 压缩包
+*.zip *.rar *.7z *.tar *.gz
+# 缓存
+*.pyc __pycache__ *.class *.dll *.exe
+# 开发工具
+.vscode/ .idea/ *.suo
+# 系统文件
+Thumbs.db desktop.ini

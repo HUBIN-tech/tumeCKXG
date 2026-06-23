@@ -1,0 +1,23 @@
+{
+  "cookies": [
+    {
+      "name": "AccessToken",
+      "value": "YOUR_ACCESS_TOKEN",
+      "domain": ".temu.com",
+      "path": "/",
+      "httpOnly": false,
+      "secure": true,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "mallid",
+      "value": "YOUR_MALL_ID",
+      "domain": ".temu.com",
+      "path": "/",
+      "httpOnly": false,
+      "secure": true,
+      "sameSite": "Lax"
+    }
+  ],
+  "origins": []
+}

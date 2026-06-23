@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Temu 发货模式自动化</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #1a2332;
+      --border: #2d3a4d;
+      --text: #e7ecf3;
+      --muted: #8b9cb3;
+      --accent: #3b82f6;
+      --success: #22c55e;
+      --warn: #f59e0b;
+      --error: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    h1 { font-size: 1.35rem; font-weight: 600; margin-bottom: 4px; }
+    .subtitle { color: var(--muted); font-size: 0.875rem; margin-bottom: 20px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      background: #243044;
+      color: var(--muted);
+    }
+    .badge .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .badge.running .dot { background: var(--accent); animation: pulse 1.2s infinite; }
+    .badge.paused .dot { background: var(--warn); }
+    .badge.stopped .dot, .badge.cancelled .dot { background: var(--muted); }
+    .badge.error .dot { background: var(--error); }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+    .step { color: var(--muted); font-size: 0.875rem; flex: 1; min-width: 200px; }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 18px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      font-weight: 500;
+      transition: opacity .15s;
+    }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-start { background: var(--accent); color: #fff; }
+    .btn-pause { background: var(--warn); color: #111; }
+    .btn-resume { background: var(--success); color: #fff; }
+    .btn-cancel { background: transparent; color: var(--error); border: 1px solid var(--error); }
+    .config-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 12px;
+    }
+    label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 0.875rem;
+    }
+    .log-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .log-header h2 { font-size: 0.95rem; font-weight: 600; }
+    .log-panel {
+      background: #0b1017;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      height: 380px;
+      overflow-y: auto;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.8rem;
+      line-height: 1.55;
+      padding: 10px 12px;
+    }
+    .log-line { padding: 1px 0; word-break: break-all; }
+    .log-line .time { color: #5c6b80; margin-right: 8px; }
+    .log-line.info .msg { color: #c8d4e3; }
+    .log-line.success .msg { color: var(--success); }
+    .log-line.warn .msg { color: var(--warn); }
+    .log-line.error .msg { color: var(--error); }
+    .stats { font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Temu 发货模式自动化</h1>
+    <p class="subtitle">独立控制面板 · 开始 / 暂停 / 取消 · 实时日志</p>
+
+    <div class="card">
+      <div class="status-row">
+        <span class="badge" id="statusBadge"><span class="dot"></span><span id="statusText">空闲</span></span>
+        <span class="step" id="currentStep">等待开始</span>
+      </div>
+      <div class="controls">
+        <button class="btn-start" id="btnStart">开始</button>
+        <button class="btn-pause" id="btnPause" disabled>暂停</button>
+        <button class="btn-resume" id="btnResume" disabled>继续</button>
+        <button class="btn-cancel" id="btnCancel" disabled>取消</button>
+        <button class="btn-cancel" id="btnReset" style="margin-left:auto;">强制停止</button>
+      </div>
+      <div class="stats" id="stats"></div>
+    </div>
+
+    <div class="card">
+      <div class="config-grid">
+        <div>
+          <label>筛选发货模式</label>
+          <input id="sourceMode" value="合作对接仓发货" />
+        </div>
+        <div>
+          <label>目标发货模式</label>
+          <input id="targetMode" value="卖家自发货" />
+        </div>
+        <div>
+          <label>目标库存</label>
+          <input id="targetStock" type="number" value="5000" />
+        </div>
+        <div>
+          <label>商品状态</label>
+          <input id="saleStatus" value="在售中" />
+        </div>
+        <div>
+          <label>间隔 (ms)</label>
+          <input id="delay" type="number" value="500" />
+        </div>
+        <div>
+          <label>最大页数</label>
+          <input id="maxPages" type="number" value="50" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="log-header">
+        <h2>运行日志</h2>
+        <button class="btn-cancel" id="btnClear" style="padding:4px 12px;font-size:0.8rem;">清空</button>
+      </div>
+      <div class="log-panel" id="logPanel"></div>
+    </div>
+  </div>
+
+  <script>
+    const statusText = document.getElementById('statusText');
+    const statusBadge = document.getElementById('statusBadge');
+    const currentStep = document.getElementById('currentStep');
+    const statsEl = document.getElementById('stats');
+    const logPanel = document.getElementById('logPanel');
+    const btnStart = document.getElementById('btnStart');
+    const btnPause = document.getElementById('btnPause');
+    const btnResume = document.getElementById('btnResume');
+    const btnCancel = document.getElementById('btnCancel');
+    const btnReset = document.getElementById('btnReset');
+    const btnClear = document.getElementById('btnClear');
+    let starting = false;
+
+    const statusLabels = {
+      idle: '空闲',
+      running: '运行中',
+      paused: '已暂停',
+      stopping: '取消中',
+      stopped: '已完成',
+      cancelled: '已取消',
+      error: '出错',
+    };
+
+    function getConfig() {
+      return {
+        sourceMode: document.getElementById('sourceMode').value,
+        targetMode: document.getElementById('targetMode').value,
+        targetStock: document.getElementById('targetStock').value,
+        saleStatus: document.getElementById('saleStatus').value,
+        delay: document.getElementById('delay').value,
+        maxPages: document.getElementById('maxPages').value,
+      };
+    }
+
+    function setStatus(data) {
+      const s = data.status || 'idle';
+      statusText.textContent = statusLabels[s] || s;
+      statusBadge.className = 'badge ' + s;
+      currentStep.textContent = data.currentStep || (s === 'idle' ? '等待开始' : '');
+      if (data.stats) {
+        const st = data.stats;
+        statsEl.textContent = `成功 ${st.processed} · 失败 ${st.failed} · 共 ${st.total}`;
+      } else if (data.error) {
+        statsEl.textContent = '错误: ' + data.error;
+      } else {
+        statsEl.textContent = '';
+      }
+      updateButtons(data);
+    }
+
+    function updateButtons(data) {
+      const s = data.status || 'idle';
+      const canStart = data.canStart ?? !['running', 'paused', 'stopping'].includes(s);
+      const canCancel = data.canCancel ?? ['running', 'paused', 'stopping'].includes(s);
+      const canPause = data.canPause ?? s === 'running';
+      const canResume = data.canResume ?? s === 'paused';
+
+      btnStart.disabled = !canStart || starting;
+      btnStart.textContent = starting ? '启动中...' : '开始';
+      btnPause.disabled = !canPause;
+      btnResume.disabled = !canResume;
+      btnCancel.disabled = !canCancel;
+      btnReset.disabled = false;
+
+      const busy = !canStart;
+      const inputs = document.querySelectorAll('.config-grid input');
+      inputs.forEach((el) => { el.disabled = busy; });
+    }
+
+    function appendLog(entry) {
+      const line = document.createElement('div');
+      line.className = 'log-line ' + (entry.type || 'info');
+      const time = (entry.time || '').slice(11, 19) || new Date().toLocaleTimeString('zh-CN', { hour12: false });
+      line.innerHTML = `<span class="time">${time}</span><span class="msg">${escapeHtml(entry.msg)}</span>`;
+      logPanel.appendChild(line);
+      logPanel.scrollTop = logPanel.scrollHeight;
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    async function post(url) {
+      const res = await fetch(url, { method: 'POST' });
+      return res.json();
+    }
+
+    async function refreshStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        setStatus(data);
+      } catch (_) {}
+    }
+
+    btnStart.addEventListener('click', async () => {
+      starting = true;
+      updateButtons({ status: 'idle', canStart: false });
+      try {
+        const res = await fetch('/api/start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(getConfig()),
+        });
+        const data = await res.json();
+        if (res.status === 409) {
+          appendLog({ msg: data.error || '已有任务在运行', type: 'warn' });
+          setStatus(data);
+          return;
+        }
+        if (!res.ok) {
+          appendLog({ msg: data.error || '启动失败', type: 'error' });
+          return;
+        }
+        logPanel.innerHTML = '';
+        setStatus(data);
+      } finally {
+        starting = false;
+        refreshStatus();
+      }
+    });
+
+    btnPause.addEventListener('click', async () => {
+      const data = await post('/api/pause');
+      if (data) setStatus(data);
+    });
+    btnResume.addEventListener('click', async () => {
+      const data = await post('/api/resume');
+      if (data) setStatus(data);
+    });
+    btnCancel.addEventListener('click', async () => {
+      const data = await post('/api/cancel');
+      if (data) setStatus(data);
+    });
+    btnReset.addEventListener('click', async () => {
+      const data = await post('/api/reset');
+      if (data) {
+        appendLog({ msg: '已强制停止并重置任务状态', type: 'warn' });
+        setStatus(data);
+      }
+    });
+    btnClear.addEventListener('click', () => { logPanel.innerHTML = ''; });
+
+    refreshStatus();
+    setInterval(refreshStatus, 2000);
+
+    const es = new EventSource('/api/events');
+    es.onmessage = (ev) => {
+      try {
+        const payload = JSON.parse(ev.data);
+        if (payload.kind === 'log') appendLog(payload.data);
+        else if (payload.kind === 'status') setStatus(payload.data);
+        else if (payload.kind === 'snapshot') {
+          setStatus(payload.data);
+          (payload.data.logs || []).forEach(appendLog);
+        }
+      } catch (_) {}
+    };
+    es.onerror = () => {
+      appendLog({ msg: '与服务器的连接断开，正在重连...', type: 'warn' });
+    };
+  </script>
+</body>
+</html>

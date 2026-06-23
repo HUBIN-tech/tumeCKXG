@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Temu 发货模式自动化</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Temu 发货自动化</h1>
+      <p class="subtitle">合作对接仓 → 卖家自发货</p>
+    </header>
+
+    <section class="status-bar" id="statusBar">
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">检测页面中...</span>
+    </section>
+
+    <section class="config">
+      <div class="field">
+        <label>筛选发货模式</label>
+        <input type="text" id="sourceMode" value="合作对接仓发货" />
+      </div>
+      <div class="field">
+        <label>目标发货模式</label>
+        <input type="text" id="targetMode" value="卖家自发货" />
+      </div>
+      <div class="field">
+        <label>目标库存</label>
+        <input type="number" id="targetStock" value="1000" min="1" />
+      </div>
+      <div class="field">
+        <label>商品状态</label>
+        <input type="text" id="saleStatus" value="在售中" />
+      </div>
+      <div class="field">
+        <label>商品间隔(ms)</label>
+        <input type="number" id="delay" value="1500" min="500" step="100" />
+      </div>
+    </section>
+
+    <section class="actions">
+      <button id="btnStart" class="btn primary">开始自动化</button>
+      <button id="btnStop" class="btn danger" disabled>停止</button>
+    </section>
+
+    <section class="help">
+      <details>
+        <summary>使用说明</summary>
+        <ol>
+          <li>登录 <a href="https://agentseller.temu.com" target="_blank">agentseller.temu.com</a></li>
+          <li>进入「商品管理 → 商品列表」页面（也可由插件自动导航）</li>
+          <li>点击「开始自动化」</li>
+          <li>插件将：展开筛选 → 选择合作对接仓发货 → 查询 → 在售中 → 批量改为卖家自发货并设置库存</li>
+        </ol>
+      </details>
+    </section>
+
+    <section class="logs">
+      <div class="logs-header">
+        <span>运行日志</span>
+        <button id="btnClearLog" class="btn-link">清空</button>
+      </div>
+      <div id="logPanel" class="log-panel"></div>
+    </section>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

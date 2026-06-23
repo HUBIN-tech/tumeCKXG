@@ -1,0 +1,12 @@
+node_modules/
+user-data/
+chrome-profile/
+run.log
+cookies.json
+.env
+screenshots/
+.run/
+dist/
+.cache/
+api-capture.json
+*.log

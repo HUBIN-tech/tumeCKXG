@@ -1,0 +1,53 @@
+{
+  "name": "temu-shipping-playwright",
+  "version": "1.0.0",
+  "description": "Temu 卖家后台发货模式批量自动化",
+  "main": "src/electron-main.js",
+  "scripts": {
+    "panel": "electron .",
+    "cli": "node src/cli-run.js",
+    "ui": "node src/server.js",
+    "build": "powershell -ExecutionPolicy Bypass -File scripts/build-dist.ps1",
+    "sync": "powershell -ExecutionPolicy Bypass -File scripts/sync-chrome-profile.ps1",
+    "dry-run": "node src/cli-run.js --dry-run"
+  },
+  "keywords": ["temu", "playwright", "automation"],
+  "license": "MIT",
+  "author": "TemuAuto",
+  "dependencies": {
+    "playwright-core": "^1.52.0"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.temu.shipping.auto",
+    "productName": "TemuAuto",
+    "asar": true,
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "public/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "node_modules/playwright-core",
+        "to": "playwright-core",
+        "filter": ["**/*"]
+      },
+      {
+        "from": "scripts/sync-chrome-profile.ps1",
+        "to": "scripts/sync-chrome-profile.ps1"
+      }
+    ],
+    "win": {
+      "target": [{ "target": "dir", "arch": ["x64"] }],
+      "signAndEditExecutable": false
+    }
+  }
+}
